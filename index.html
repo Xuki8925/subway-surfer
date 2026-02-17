@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>Subway Runner - Auto Play</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Endless runner game với tự động né vật cản và thu thập xu">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SubwayRunner">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" href="icon-apple.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-apple.png">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="control-panel">
+            <h1>🚇 Subway Runner</h1>
+            <div class="stats">
+                <div class="stat">
+                    <span class="label">Điểm:</span>
+                    <span id="score">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Xu:</span>
+                    <span id="coins">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Tốc độ:</span>
+                    <span id="speed">5</span>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="startBtn" class="btn primary">Bắt đầu</button>
+                <button id="pauseBtn" class="btn secondary">Tạm dừng</button>
+                <button id="resetBtn" class="btn danger">Khởi động lại</button>
+            </div>
+            <div class="features">
+                <h3>Tính năng tự động</h3>
+                <div class="feature-toggle">
+                    <input type="checkbox" id="autoAvoid" checked>
+                    <label for="autoAvoid">🛡️ Tự động né vật cản</label>
+                </div>
+                <div class="feature-toggle">
+                    <input type="checkbox" id="autoCoin" checked>
+                    <label for="autoCoin">💰 Tự động thu thập xu</label>
+                </div>
+                <div class="feature-toggle">
+                    <input type="checkbox" id="showPath">
+                    <label for="showPath">🎯 Hiển thị đường an toàn</label>
+                </div>
+            </div>
+            <div class="instructions">
+                <h3>Hướng dẫn</h3>
+                <p>🔸 Dùng A/D hoặc ←/→ để di chuyển</p>
+                <p>🔸 Dùng W/S hoặc ↑/↓ để nhảy/trượt</p>
+                <p>🔸 Bật tự động để nhân vật tự né vật cản</p>
+                <p>🔸 Thu thập xu để tăng điểm</p>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            
+            <!-- Mobile Touch Controls -->
+            <div class="mobile-controls">
+                <div class="control-row">
+                    <button class="touch-btn jump-btn" data-action="jump">
+                        <span>↑</span>
+                        <small>Nhảy</small>
+                    </button>
+                </div>
+                <div class="control-row">
+                    <button class="touch-btn left-btn" data-action="left">
+                        <span>←</span>
+                        <small>Trái</small>
+                    </button>
+                    <button class="touch-btn right-btn" data-action="right">
+                        <span>→</span>
+                        <small>Phải</small>
+                    </button>
+                </div>
+                <div class="control-row">
+                    <button class="touch-btn slide-btn" data-action="slide">
+                        <span>↓</span>
+                        <small>Trượt</small>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="game-overlay">
+                <div id="gameMessage" class="message hidden">
+                    <h2 id="messageTitle">Game Over</h2>
+                    <p id="messageText">Bấm Bắt đầu để chơi lại!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Install PWA Prompt -->
+    <div id="installPrompt" class="install-prompt hidden">
+        <div class="install-content">
+            <h3>📱 Cài đặt ứng dụng</h3>
+            <p>Thêm Subway Runner vào màn hình chính để chơi như một ứng dụng thật!</p>
+            <div class="install-buttons">
+                <button id="installBtn" class="btn primary">Cài đặt</button>
+                <button id="dismissBtn" class="btn secondary">Để sau</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="game.js"></script>
+    
+    <!-- PWA Installation Script -->
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+        
+        // PWA Install prompt
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installBtn = document.getElementById('installBtn');
+        const dismissBtn = document.getElementById('dismissBtn');
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.classList.remove('hidden');
+        });
+        
+        installBtn.addEventListener('click', () => {
+            installPrompt.classList.add('hidden');
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        });
+        
+        dismissBtn.addEventListener('click', () => {
+            installPrompt.classList.add('hidden');
+            deferredPrompt = null;
+        });
+        
+        // Hide install prompt when app is installed
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed');
+            installPrompt.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>

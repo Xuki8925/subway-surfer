@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Icon Generator</title>
+</head>
+<body>
+    <canvas id="canvas192" width="192" height="192" style="display:none;"></canvas>
+    <canvas id="canvas512" width="512" height="512" style="display:none;"></canvas>
+    <canvas id="canvas180" width="180" height="180" style="display:none;"></canvas>
+    
+    <script>
+        function createIcon(canvas, size) {
+            const ctx = canvas.getContext('2d');
+            
+            // Background gradient
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            
+            // Rounded rectangle background
+            const radius = size * 0.125;
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.roundRect(0, 0, size, size, radius);
+            ctx.fill();
+            
+            // Train body
+            const trainWidth = size * 0.67;
+            const trainHeight = size * 0.33;
+            const trainX = (size - trainWidth) / 2;
+            const trainY = size * 0.25;
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.roundRect(trainX, trainY, trainWidth, trainHeight, size * 0.08);
+            ctx.fill();
+            
+            // Train interior
+            const interiorMargin = size * 0.04;
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.roundRect(trainX + interiorMargin, trainY + interiorMargin, 
+                         trainWidth - 2 * interiorMargin, trainHeight - 2 * interiorMargin, size * 0.04);
+            ctx.fill();
+            
+            // Wheels
+            const wheelRadius = size * 0.06;
+            const wheelY = trainY + trainHeight + wheelRadius * 0.5;
+            ctx.fillStyle = '#2C3E50';
+            ctx.beginPath();
+            ctx.arc(trainX + trainWidth * 0.25, wheelY, wheelRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(trainX + trainWidth * 0.75, wheelY, wheelRadius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Window
+            const windowWidth = size * 0.25;
+            const windowHeight = size * 0.125;
+            const windowX = (size - windowWidth) / 2;
+            const windowY = trainY + size * 0.08;
+            ctx.fillStyle = '#87CEEB';
+            ctx.beginPath();
+            ctx.roundRect(windowX, windowY, windowWidth, windowHeight, size * 0.02);
+            ctx.fill();
+            
+            // Text
+            if (size >= 180) {
+                ctx.fillStyle = 'white';
+                ctx.font = `bold ${size * 0.08}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillText('SUBWAY', size / 2, wheelY + wheelRadius * 2.5);
+                
+                if (size >= 400) {
+                    ctx.font = `${size * 0.05}px Arial`;
+                    ctx.fillText('RUNNER', size / 2, wheelY + wheelRadius * 4);
+                }
+            }
+            
+            return canvas.toDataURL('image/png');
+        }
+        
+        // Generate icons
+        const canvas192 = document.getElementById('canvas192');
+        const canvas512 = document.getElementById('canvas512');
+        const canvas180 = document.getElementById('canvas180');
+        
+        const icon192 = createIcon(canvas192, 192);
+        const icon512 = createIcon(canvas512, 512);
+        const icon180 = createIcon(canvas180, 180);
+        
+        // Download function
+        function downloadIcon(dataURL, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // Auto download
+        setTimeout(() => {
+            downloadIcon(icon192, 'icon-192.png');
+        }, 100);
+        setTimeout(() => {
+            downloadIcon(icon512, 'icon-512.png');
+        }, 200);
+        setTimeout(() => {
+            downloadIcon(icon180, 'icon-apple.png');
+        }, 300);
+        
+        document.body.innerHTML += '<p>Icons generated and downloaded!</p>';
+        document.body.innerHTML += '<p>Close this page and return to your app.</p>';
+    </script>
+</body>
+</html>
